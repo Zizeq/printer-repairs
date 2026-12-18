@@ -38,6 +38,20 @@ public static class DependencyInjection
 
         services.AddScoped<IRepairTicketRepository, Repositories.RepairTicketRepository>();
 
+        string? redisConnection = configuration.GetConnectionString("Redis");
+        if (!string.IsNullOrWhiteSpace(redisConnection))
+        {
+            services.AddStackExchangeRedisCache(options =>
+            {
+                options.Configuration = redisConnection;
+                options.InstanceName = "printerrepair:diagnostics:";
+            });
+        }
+        else
+        {
+            services.AddDistributedMemoryCache();
+        }
+
         services.AddSingleton<PartsSupplierTranslator>();
         services.AddSingleton(sp =>
         {

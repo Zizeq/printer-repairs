@@ -48,9 +48,10 @@ Each Bounded Context (`Diagnostics`, `BAH`, `Identification`) is split into 4 pr
 - **Keep external models out:** Domain ports (`I*Port`) live in `.Application/Ports/` and should only use our own domain types. Any external system DTOs (`*_DTO`) belong in `.Infrastructure/Acl/ExternalContracts/` as `internal sealed` classes.
 - **ACL structure:** Split each integration into three `internal sealed` classes: `*Translator` (pure, side-effect-free data/error mapping using CultureInfo.InvariantCulture, zero network I/O), `*Adapter` (handles the actual I/O), and `*Acl` (the facade implementing `I*Port`).
 
-## 7. Unit Testing (xUnit)
+## 7. Unit Testing & Integration Testing (xUnit + Testcontainers)
 - Stick to the `Arrange – Act – Assert` pattern and name tests clearly: `Method_WhenCondition_ShouldExpectedResult`.
 - Test real domain objects and ACL translators directly without mocking libraries like `Moq`. Avoid writing tests that just verify a mock returned what you told it to return.
+- In `*.IntegrationTests`, NEVER swap the real database for EF Core `InMemory` (`UseInMemoryDatabase`) or mock repositories (`Mock<I*Repository>`). Always test against real ephemeral containers (`Testcontainers.MsSql`, `Testcontainers.Redis`) with real EF Core migrations, and verify raw JSON payloads, string enums, `Idempotency-Key` behavior, and `application/problem+json` error envelopes.
 
 ## 8. Architectural Fitness Function Rules (`FF-01`–`FF-07`)
 - **FF-01:** Never add EF Core, ASP.NET Core, `System.Net.Http`, or message broker references to any `*.Domain` project.
@@ -58,4 +59,4 @@ Each Bounded Context (`Diagnostics`, `BAH`, `Identification`) is split into 4 pr
 - **FF-03:** Never reference `*.Infrastructure` or `*.Presentation` from `*.Application`; declare all `*CommandHandler` and `*QueryHandler` classes as `internal sealed`.
 - **FF-04:** Keep all external DTOs (`*_DTO`), translators, and adapters `internal sealed` inside `*.Infrastructure.Acl`; never expose them through ports in `*.Application`.
 - **FF-05:** Never add `<ProjectReference>` entries, namespace imports, cross-schema `FOREIGN KEY`s, or SQL `JOIN`s between `PrinterRepair.Diagnostics.*`, `PrinterRepair.BAH.*`, and `PrinterRepair.Identification.*`.
-- **FF-06 / FF-07:** Keep `PrinterRepair.BAH` controllers and `PrinterRepair.Diagnostics` HTTP adapters aligned with `docs/contracts/openapi-bah.yaml`, enforce `Idempotency-Key` on all `POST` endpoints, and run `dotnet test` after every edit.
+- **FF-06 / FF-07:** Keep `PrinterRepair.BAH` controllers, DTO contracts, `JsonStringEnumConverter`, and RFC 9457 `ProblemDetails` aligned 1:1 with `docs/contracts/openapi-bah.yaml`, enforce `Idempotency-Key` (with SHA-256 payload hashing) on all `POST` endpoints, and run `dotnet test` after every edit.

@@ -1,18 +1,84 @@
-@hostname = https://localhost:7140
+@baseUrl = http://localhost:5200
+@invoiceId = a1b2c3d4-e5f6-7890-abcd-ef1234567890
 
-### Issue an invoice
-POST {{hostname}}/api/invoices
+### 1. Issue a service invoice (Expected: 201 Created, status: "Issued")
+POST {{baseUrl}}/api/v1/invoices
 Content-Type: application/json
+Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
 
 {
-  "repairTicketId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-  "repairCost": 150.00
+  "repairTicketId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  "clientId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "buyerTaxId": "5252344078",
+  "printerModel": "HP LaserJet Pro M404dn",
+  "totalAmount": 450.00,
+  "currency": "PLN",
+  "diagnosticSummary": "Replaced fuser assembly and passed calibration test."
 }
 
-### Pay the invoice
-PUT {{hostname}}/api/invoices/3fa85f64-5717-4562-b3fc-2c963f66afa6/pay
+### 2. Replay the EXACT same request (Expected: 201 Created, same invoiceId + Idempotent-Replayed: true)
+POST {{baseUrl}}/api/v1/invoices
 Content-Type: application/json
+Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
 
 {
-  "paymentAmount": 150.00
+  "repairTicketId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  "clientId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "buyerTaxId": "5252344078",
+  "printerModel": "HP LaserJet Pro M404dn",
+  "totalAmount": 450.00,
+  "currency": "PLN",
+  "diagnosticSummary": "Replaced fuser assembly and passed calibration test."
+}
+
+### 3. Idempotency conflict – same UUID key with modified amount (Expected: 409 Conflict ProblemDetails)
+POST {{baseUrl}}/api/v1/invoices
+Content-Type: application/json
+Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
+
+{
+  "repairTicketId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  "clientId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "buyerTaxId": "5252344078",
+  "printerModel": "HP LaserJet Pro M404dn",
+  "totalAmount": 999.00,
+  "currency": "PLN",
+  "diagnosticSummary": "Replaced fuser assembly and passed calibration test."
+}
+
+### 4. Get invoice by ID (Expected: 200 OK)
+GET {{baseUrl}}/api/v1/invoices/{{invoiceId}}
+Accept: application/json
+
+### 5. Attempt handover before payment (Expected: 422 Unprocessable Entity - bah.invoice_unpaid_handover_forbidden)
+POST {{baseUrl}}/api/v1/invoices/{{invoiceId}}/handovers
+Content-Type: application/json
+Idempotency-Key: 550e8400-e29b-41d4-a716-446655440001
+
+{
+  "releasedByStaffId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+  "pickupRecipientName": "Jan Kowalski",
+  "handoverNotes": "Verified client ID and handed over power cable."
+}
+
+### 6. Pay the invoice (Expected: 200 OK, authorized: true, status: "Paid")
+POST {{baseUrl}}/api/v1/invoices/{{invoiceId}}/payments
+Content-Type: application/json
+Idempotency-Key: 550e8400-e29b-41d4-a716-446655440002
+
+{
+  "amount": 450.00,
+  "currency": "PLN",
+  "paymentMethodToken": "tok_visa_printerrepair_8841"
+}
+
+### 7. Confirm hardware handover after payment (Expected: 200 OK, status: "HandedOver")
+POST {{baseUrl}}/api/v1/invoices/{{invoiceId}}/handovers
+Content-Type: application/json
+Idempotency-Key: 550e8400-e29b-41d4-a716-446655440003
+
+{
+  "releasedByStaffId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+  "pickupRecipientName": "Jan Kowalski",
+  "handoverNotes": "Verified client ID and handed over power cable."
 }

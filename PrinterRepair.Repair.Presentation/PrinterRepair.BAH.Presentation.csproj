@@ -8,10 +8,16 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.*">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Scalar.AspNetCore" Version="2.*" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\PrinterRepair.Repair.Application\PrinterRepair.BAH.Application.csproj" />
+    <ProjectReference Include="..\PrinterRepair.Repair.Infrastructure\PrinterRepair.BAH.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

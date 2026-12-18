@@ -113,7 +113,7 @@ sequenceDiagram
         Filter-->>Client: HTTP 409 Conflict (ProblemDetails: idempotency.request_in_progress)<br/>Header: Retry-After: 2
     else Path 4: Record EXISTS, Hash != HashA (Same key reused with different parameters)
         Note over Filter: Payload mismatch detected (e.g. different totalAmount or repairTicketId)
-        Filter-->>Client: HTTP 422 Unprocessable Entity (ProblemDetails: idempotency.payload_mismatch)
+        Filter-->>Client: HTTP 409 Conflict (ProblemDetails: idempotency.payload_mismatch)
     end
 ```
 
@@ -159,7 +159,7 @@ All non-2xx responses across `PrinterRepair.Diagnostics` and `PrinterRepair.BAH`
 | `bah.invoice_not_found` | Requested `ServiceInvoiceId` does not exist | `BAH` | `404 Not Found` | **No** |
 | `bah.invoice_already_exists` | Invoice already exists for the given `RepairTicketId` | `BAH` | `409 Conflict` | **No** |
 | `idempotency.request_in_progress` | Parallel request with same `Idempotency-Key` still running (`Retry-After: 2`) | All | `409 Conflict` | **Yes** *(after `Retry-After`)* |
-| `idempotency.payload_mismatch` | Same `Idempotency-Key` reused with a different SHA-256 request payload | All | `422 Unprocessable Entity` | **No** |
+| `idempotency.payload_mismatch` | Same `Idempotency-Key` reused with a different SHA-256 request payload | All | `409 Conflict` | **No** |
 | `bah.invalid_currency` | Unsupported billing currency (only `PLN` allowed) | `BAH` | `422 Unprocessable Entity` | **No** |
 | `bah.invalid_tax_id` | Invalid Polish NIP checksum (`TaxId` VO) | `BAH` | `422 Unprocessable Entity` | **No** |
 | `bah.invoice_unpaid_handover_forbidden` | `UnpaidInvoiceReleaseException` (hardware release attempted while `IsPaid == false`) | `BAH` | `422 Unprocessable Entity` | **No** |

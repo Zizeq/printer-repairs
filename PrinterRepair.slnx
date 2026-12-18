@@ -3,10 +3,12 @@
   <Folder Name="/Services/Billing and Handover/">
     <Project Path="PrinterRepair.Repair.Application/PrinterRepair.BAH.Application.csproj" />
     <Project Path="PrinterRepair.Repair.Domain/PrinterRepair.BAH.Domain.csproj" />
+    <Project Path="PrinterRepair.Repair.Infrastructure/PrinterRepair.BAH.Infrastructure.csproj" />
     <Project Path="PrinterRepair.Repair.Presentation/PrinterRepair.BAH.Presentation.csproj" />
   </Folder>
   <Folder Name="/Services/Billing and Handover/Tests/">
     <Project Path="PrinterRepair.BAH.Domain.Tests/PrinterRepair.BAH.Domain.Tests.csproj" Id="bb126b35-ead8-4bf7-910f-393a2f6441e9" />
+    <Project Path="tests/PrinterRepair.BAH.IntegrationTests/PrinterRepair.BAH.IntegrationTests.csproj" />
   </Folder>
   <Folder Name="/Services/Diagnostics and Repair/">
     <Project Path="PrinterRepair.Diagnostics.Application/PrinterRepair.Diagnostics.Application.csproj" />
