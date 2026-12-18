@@ -79,6 +79,18 @@ public class RepairTicketTests
     }
 
     [Fact]
+    public void ApproveEstimate_WhenRejected_ShouldThrowInvalidRepairTicketStateException()
+    {
+        var ticket = new RepairTicket(Guid.NewGuid(), "ValidModel");
+        Assert.Throws<BeyondEconomicRepairException>(() => ticket.IssueEstimate(1500m));
+
+        var ex = Assert.Throws<InvalidRepairTicketStateException>(() => ticket.ApproveEstimate());
+
+        Assert.Equal("diagnostics.invalid_ticket_state", ex.Code);
+        Assert.Equal(TicketStatus.Rejected, ticket.Status);
+    }
+
+    [Fact]
     public void CompleteRepair_WhenEstimateApprovedAndCalibrationPasses_ShouldChangeStatusToCompleted()
     {
         var ticket = new RepairTicket(Guid.NewGuid(), "ValidModel");

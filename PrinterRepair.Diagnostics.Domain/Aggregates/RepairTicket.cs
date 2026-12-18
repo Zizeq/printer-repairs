@@ -59,7 +59,7 @@ public sealed class RepairTicket
 
     public void ApproveEstimate()
     {
-        if (Status == TicketStatus.Completed)
+        if (Status is TicketStatus.Completed or TicketStatus.Rejected)
             throw new InvalidRepairTicketStateException(Id, Status.ToString(), nameof(ApproveEstimate));
 
         Status = TicketStatus.EstimateApproved;

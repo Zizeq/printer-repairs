@@ -17,6 +17,7 @@ internal sealed class RepairTicketRepository : IRepairTicketRepository
     public async Task<RepairTicket?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await _dbContext.RepairTickets
+            .Include(t => t.Notes)
             .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
     }
 

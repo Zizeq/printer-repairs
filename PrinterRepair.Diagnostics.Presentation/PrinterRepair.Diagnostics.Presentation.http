@@ -1,6 +1,12 @@
 @hostname = http://localhost:5031
+@ticketId = 2e40d9c1-e183-4a72-bf48-4cef133035ee
 
-### 201 Created
+### List all repair tickets (Read - AsNoTracking)
+GET {{hostname}}/api/tickets
+Accept: application/json
+
+### Create repair ticket (201 Created)
+# @name createTicket
 POST {{hostname}}/api/tickets
 Content-Type: application/json
 
@@ -9,7 +15,7 @@ Content-Type: application/json
   "printerModel": "HP LaserJet Pro"
 }
 
-### 422 Unprocessable Entity
+### Create repair ticket with obsolete model (422 Unprocessable Entity)
 POST {{hostname}}/api/tickets
 Content-Type: application/json
 
@@ -18,13 +24,36 @@ Content-Type: application/json
   "printerModel": "ObsoleteBrand X1"
 }
 
-### Approve the estimate
-PUT {{hostname}}/api/tickets/2e40d9c1-e183-4a72-bf48-4cef133035ee/approve
+### Get repair ticket by ID (200 OK)
+GET {{hostname}}/api/tickets/{{ticketId}}
+Accept: application/json
 
-### Complete the repair
-PUT {{hostname}}/api/tickets/2e40d9c1-e183-4a72-bf48-4cef133035ee/complete
+### Issue repair estimate (200 OK)
+PUT {{hostname}}/api/tickets/{{ticketId}}/estimate
+Content-Type: application/json
+
+{
+  "estimatedCost": 350.00
+}
+
+### Approve the estimate (200 OK)
+PUT {{hostname}}/api/tickets/{{ticketId}}/approve
+
+### Complete repair with failed calibration test (422 Unprocessable Entity)
+PUT {{hostname}}/api/tickets/{{ticketId}}/complete
+Content-Type: application/json
+
+{
+  "passedCalibrationTest": false
+}
+
+### Complete repair with passing calibration test (200 OK)
+PUT {{hostname}}/api/tickets/{{ticketId}}/complete
 Content-Type: application/json
 
 {
   "passedCalibrationTest": true
 }
+
+### Delete repair ticket (204 No Content for Submitted/EstimateIssued/Rejected, 422 for EstimateApproved/Completed)
+DELETE {{hostname}}/api/tickets/{{ticketId}}

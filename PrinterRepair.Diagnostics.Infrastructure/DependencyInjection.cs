@@ -1,11 +1,11 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Net.Http;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using PrinterRepair.Diagnostics.Application.Repositories;
-using PrinterRepair.Diagnostics.Infrastructure.Persistence;
 using PrinterRepair.Diagnostics.Application.Ports;
+using PrinterRepair.Diagnostics.Application.Repositories;
 using PrinterRepair.Diagnostics.Infrastructure.Acl;
-using System;
+using PrinterRepair.Diagnostics.Infrastructure.Persistence;
 
 namespace PrinterRepair.Diagnostics.Infrastructure;
 
@@ -38,12 +38,16 @@ public static class DependencyInjection
 
         services.AddScoped<IRepairTicketRepository, Repositories.RepairTicketRepository>();
 
-        services.AddScoped<PartsSupplierTranslator>();
-        services.AddScoped(sp =>
+        services.AddSingleton<PartsSupplierTranslator>();
+        services.AddSingleton(sp =>
         {
             var config = sp.GetRequiredService<IConfiguration>();
             var baseUrl = config["PartsSupplier:BaseUrl"] ?? "https://legacy-supplier.example.local/";
-            var httpClient = new HttpClient
+            var handler = new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(2)
+            };
+            var httpClient = new HttpClient(handler)
             {
                 BaseAddress = new Uri(baseUrl),
                 Timeout = TimeSpan.FromSeconds(30)

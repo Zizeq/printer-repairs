@@ -1,4 +1,4 @@
-﻿namespace PrinterRepair.Diagnostics.Domain.Exceptions;
+namespace PrinterRepair.Diagnostics.Domain.Exceptions;
 
 public sealed class InvalidDiagnosticNoteException : DomainException
 {
