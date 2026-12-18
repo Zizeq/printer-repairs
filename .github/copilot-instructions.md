@@ -8,6 +8,7 @@ Don't guess class names, exceptions, or business rules. Everything is documented
 - `docs/architecture/stateDiagram-*.md` – The lifecycle of `RepairTicket` and which operations are blocked in each state.
 - `docs/architecture/context-map.md` – How `Identification`, `Diagnostics`, and `BAH` fit together, plus the exact port contracts and mapping tables for our Anti-Corruption Layer (ACL).
 - `docs/architecture/fitness-functions.md` – Automated architectural fitness functions (`FF-01`–`FF-07`), cross-service isolation rules, and contract versioning / Tolerant Reader policies.
+- `docs/architecture/kafka-topology.md` – Event-driven Kafka workflow, topic topology, partition keys, consumer groups, C# integration event contracts, JSON payloads, and DLQ rules.
 - `docs/contracts/openapi-bah.yaml` – OpenAPI 3.1 HTTP contract for the `BAH` microservice (`/api/v1/invoices/*`), including required `Idempotency-Key` headers and RFC 9457 `ProblemDetails` responses.
 
 Stick to the exact names defined in those files.
@@ -60,3 +61,9 @@ Each Bounded Context (`Diagnostics`, `BAH`, `Identification`) is split into 4 pr
 - **FF-04:** Keep all external DTOs (`*_DTO`), translators, and adapters `internal sealed` inside `*.Infrastructure.Acl`; never expose them through ports in `*.Application`.
 - **FF-05:** Never add `<ProjectReference>` entries, namespace imports, cross-schema `FOREIGN KEY`s, or SQL `JOIN`s between `PrinterRepair.Diagnostics.*`, `PrinterRepair.BAH.*`, and `PrinterRepair.Identification.*`.
 - **FF-06 / FF-07:** Keep `PrinterRepair.BAH` controllers, DTO contracts, `JsonStringEnumConverter`, and RFC 9457 `ProblemDetails` aligned 1:1 with `docs/contracts/openapi-bah.yaml`, enforce `Idempotency-Key` (with SHA-256 payload hashing) on all `POST` endpoints, and run `dotnet test` after every edit.
+
+## 9. Event-Driven & Apache Kafka Rules (`docs/architecture/kafka-topology.md`)
+- **Partition Key:** Always set `Message.Key` to the aggregate root ID (`RepairTicketId` or `ClientAccountId`)—never `null` or random `EventId`.
+- **Manual Offset Commit:** Configure `EnableAutoCommit = false` and `EnableAutoOffsetStore = false`; call `_consumer.Commit(result)` only **after** `SaveChangesAsync()` succeeds.
+- **Scoped Processing:** In every Kafka consumer `BackgroundService`, open a fresh `AsyncServiceScope` per consumed message.
+- **DLQ vs. Business Failure & Outbox:** Route malformed JSON/schema Poison Pills immediately (0 retries) with diagnostic headers to `<topic>.dlq` (`acks = all`) before committing the main offset; publish domain rejections as explicit failure events (never `.dlq`). Once Transactional Outbox is introduced, never call `ProduceAsync` directly from CQRS handlers.
